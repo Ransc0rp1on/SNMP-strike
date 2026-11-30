@@ -7,9 +7,15 @@
 # Enable debugging mode
 DEBUG=false
 
+# Resolve the directory this script lives in and make it the working directory,
+# so relative paths (lib/, core/, wordlists/, outputs/) work regardless of
+# where the user launches the script from.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR" || exit 1
+
 # Load libraries from the 'lib' directory
-source lib/terminal.sh
-source lib/network.sh
+source "$SCRIPT_DIR/lib/terminal.sh"
+source "$SCRIPT_DIR/lib/network.sh"
 
 # Configuration
 TARGET=""
@@ -25,8 +31,9 @@ ATTACK_RUNNING=false
 # Function to check for required tools
 check_dependencies() {
     local missing=()
-    # Use a common set of tools that should be available on both Debian and Arch
-    local tools=("snmpwalk" "snmpget" "snmpset" "tcpdump" "ping" "timeout" "parallel" "nmap" "ip")
+    # Use a common set of tools that should be available on both Debian and Arch.
+    # (GNU 'parallel' is not required - the tool uses xargs for concurrency.)
+    local tools=("snmpwalk" "snmpget" "snmpset" "tcpdump" "ping" "timeout" "nmap" "ip")
     
     for tool in "${tools[@]}"; do
         if ! command -v "$tool" &> /dev/null; then
@@ -64,11 +71,13 @@ save_community() {
 cleanup() {
     debug_msg "Cleaning up..."
     if [ -n "$ATTACK_PID" ]; then
-        kill "$ATTACK_PID" 2>/dev/null
+        # Kill the whole process group (flood workers) started under this PID.
+        kill -TERM -- "-$ATTACK_PID" 2>/dev/null
+        kill -TERM "$ATTACK_PID" 2>/dev/null
         debug_msg "Killed attack process (PID: $ATTACK_PID)."
     fi
     if [ -n "$TCPDUMP_PID" ]; then
-        sudo kill "$TCPDUMP_PID" 2>/dev/null
+        kill "$TCPDUMP_PID" 2>/dev/null
         debug_msg "Killed tcpdump process (PID: $TCPDUMP_PID)."
     fi
     exit 0
@@ -80,7 +89,16 @@ trap cleanup SIGINT
 # Main function of the tool
 main() {
     display_banner
-    
+
+    # Warn if not running as root - several features (raw UDP sockets,
+    # tcpdump capture, nmap UDP scan) require elevated privileges.
+    if [ "$(id -u)" -ne 0 ]; then
+        warning_msg "Not running as root. Features like traffic capture,"
+        warning_msg "real-time monitoring, and UDP port scanning may fail."
+        warning_msg "Tip: run with 'sudo ./snmp-strike.sh'."
+        echo
+    fi
+
     # Check dependencies at the start and exit if not found
     check_dependencies || exit 1
     

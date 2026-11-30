@@ -2,7 +2,10 @@
 # core/monitor.sh
 # Authors: ransc0rp1on & 6umi1029
 
-source ../lib/terminal.sh
+# Resolve this script's location so library paths work whether this file is
+# sourced from snmp-strike.sh or executed directly.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../lib/terminal.sh"
 
 # Function to monitor live traffic
 monitor_traffic() {
@@ -77,30 +80,39 @@ analyze_capture() {
     local packet_count=$(tcpdump -r "$capture_file" 2>/dev/null | wc -l)
     local first_packet=$(tcpdump -r "$capture_file" -c 1 2>/dev/null)
     local last_packet=$(tcpdump -r "$capture_file" 2>/dev/null | tail -1)
-    local duration=$(tcpdump -tttt -r "$capture_file" 2>/dev/null | \
-        awk '{gsub(/-|:/," "); mkt=$0} END{print mkt}' | \
-        xargs -I{} date -d "{}" +%s | \
-        awk 'NR==1{start=$1} END{print $1-start}')
-    
-    # Data volume
-    local total_bytes=$(tcpdump -r "$capture_file" -w /dev/null 2>&1 | \
-        grep 'received by filter' | \
-        awk '{print $1}')
-    
+
+    # Duration = difference between first and last packet timestamps
+    local first_ts last_ts first_epoch last_epoch duration=0
+    first_ts=$(tcpdump -tttt -r "$capture_file" -c 1 2>/dev/null | awk '{print $1, $2}' | cut -d. -f1)
+    last_ts=$(tcpdump -tttt -r "$capture_file" 2>/dev/null | awk '{print $1, $2}' | tail -1 | cut -d. -f1)
+    first_epoch=$(date -d "$first_ts" +%s 2>/dev/null || echo 0)
+    last_epoch=$(date -d "$last_ts" +%s 2>/dev/null || echo 0)
+    if [ "$last_epoch" -ge "$first_epoch" ] 2>/dev/null; then
+        duration=$((last_epoch - first_epoch))
+    fi
+
+    # Data volume: sum of on-the-wire frame lengths
+    local total_bytes=$(tcpdump -r "$capture_file" -n 2>/dev/null | \
+        grep -oP 'length \K[0-9]+' | \
+        awk '{s+=$1} END {print s+0}')
+    [ -z "$total_bytes" ] && total_bytes=0
+
     echo -e "\n${BLUE}Summary:${NC}"
     echo "Total packets: $packet_count"
     echo "Duration: ${duration}s"
     echo "Total data: $((total_bytes / 1024)) KB"
-    [ $duration -gt 0 ] && echo "Avg packet rate: $((packet_count / duration)) pps"
-    [ $duration -gt 0 ] && echo "Avg data rate: $((total_bytes / duration / 1024)) KB/s"
+    if [ "$duration" -gt 0 ]; then
+        echo "Avg packet rate: $((packet_count / duration)) pps"
+        echo "Avg data rate: $((total_bytes / duration / 1024)) KB/s"
+    fi
     echo "First packet: $first_packet"
     echo "Last packet: $last_packet"
-    
+
     # Top talkers
     echo -e "\n${BLUE}Top Sources:${NC}"
     tcpdump -r "$capture_file" -nn 2>/dev/null | \
-        awk '{print $3}' | \
-        awk -F. '{print $1"."$2"."$3"."$4}' | \
+        awk '{ ip=$3; sub(/\.[0-9]+$/, "", ip); print ip }' | \
+        grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | \
         sort | uniq -c | sort -nr | head -5
     
     # Generate traffic graph

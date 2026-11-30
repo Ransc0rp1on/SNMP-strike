@@ -30,8 +30,7 @@ SNMP-strike is a comprehensive security assessment toolkit designed for testing 
 - Net-SNMP tools  
 - tcpdump  
 - nmap  
-- gnuplot  
-- parallel  
+- gnuplot (optional, for traffic graphs)  
 
 ### Automated Installation
 
@@ -62,7 +61,7 @@ The installation script will:
 
 ```bash
 sudo apt update
-sudo apt install snmp snmpd snmp-mibs-downloader nmap tcpdump gnuplot parallel iputils-ping coreutils
+sudo apt install snmp snmpd snmp-mibs-downloader nmap tcpdump gnuplot iputils-ping coreutils
 pip3 install pysnmp
 ```
 
@@ -70,7 +69,7 @@ pip3 install pysnmp
 
 ```bash
 sudo pacman -Syu
-sudo pacman -S net-snmp nmap tcpdump gnuplot parallel iputils coreutils
+sudo pacman -S net-snmp nmap tcpdump gnuplot iputils coreutils
 pip3 install pysnmp
 ```
 

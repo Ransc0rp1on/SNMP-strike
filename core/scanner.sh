@@ -2,8 +2,11 @@
 # core/scanner.sh
 # Author: ransc0rp1on
 
-source ../lib/terminal.sh
-source ../lib/network.sh
+# Resolve this script's location so library paths work whether this file is
+# sourced from snmp-strike.sh or executed directly.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../lib/terminal.sh"
+source "$SCRIPT_DIR/../lib/network.sh"
 
 scan_community_strings() {
     local target=$1
@@ -31,29 +34,26 @@ scan_community_strings() {
     fi
     
     echo -e "\n${BLUE}[+] Scanning for default community strings${NC}"
-    
+
     for string in "${default_strings[@]}"; do
         echo -ne "  Testing: $string\r"
-        
+
         # Try SNMPv2c first
-        if timeout 2 snmpwalk -v2c -c "$string" "$target" .1.3.6.1.2.1.1.1.0 2>/dev/null | head -1 >/dev/null 2>&1; then
-            if [[ " ${default_strings[@]} " =~ " ${string} " ]]; then
-                echo -e "  ${RED}VULNERABLE${NC}: Found default string '${string}' (SNMPv2c)"
-                vulnerable=1
-                found_strings+=("$string (v2c)")
-            else
-                echo -e "  ${GREEN}Found${NC}: '${string}' (SNMPv2c)"
-                found_strings+=("$string (v2c)")
-            fi
+        local result
+        result=$(timeout 2 snmpwalk -v2c -c "$string" "$target" .1.3.6.1.2.1.1.1.0 2>/dev/null)
+        if [ -n "$result" ]; then
+            echo -e "  ${RED}VULNERABLE${NC}: Found default string '${string}' (SNMPv2c)"
+            vulnerable=1
+            found_strings+=("$string (v2c)")
+            command -v save_community >/dev/null 2>&1 && save_community "$string"
         # Try SNMPv1 if v2c fails
-        elif timeout 2 snmpwalk -v1 -c "$string" "$target" .1.3.6.1.2.1.1.1.0 2>/dev/null | head -1 >/dev/null 2>&1; then
-            if [[ " ${default_strings[@]} " =~ " ${string} " ]]; then
+        else
+            result=$(timeout 2 snmpwalk -v1 -c "$string" "$target" .1.3.6.1.2.1.1.1.0 2>/dev/null)
+            if [ -n "$result" ]; then
                 echo -e "  ${RED}VULNERABLE${NC}: Found default string '${string}' (SNMPv1)"
                 vulnerable=1
                 found_strings+=("$string (v1)")
-            else
-                echo -e "  ${GREEN}Found${NC}: '${string}' (SNMPv1)"
-                found_strings+=("$string (v1)")
+                command -v save_community >/dev/null 2>&1 && save_community "$string"
             fi
         fi
     done
@@ -112,18 +112,12 @@ check_snmp_service() {
             return 0
         fi
     fi
-    
-    # Method 2: Use netcat for UDP check
-    if command -v nc >/dev/null 2>&1; then
-        # Send a packet and see if we get any response
-        echo "" | nc -u -w 1 "$target" 161 2>/dev/null && return 0
-    fi
-    
-    # Method 3: Try a simple SNMP request
+
+    # Method 2: Try a simple SNMP request (most reliable indicator)
     if timeout 2 snmpget -v2c -c public "$target" .1.3.6.1.2.1.1.1.0 >/dev/null 2>&1; then
         return 0
     fi
-    
+
     # If all methods fail, assume service might not be running
     return 1
 }

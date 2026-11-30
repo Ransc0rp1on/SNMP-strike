@@ -2,7 +2,11 @@
 # core/bruteforcer.sh
 # Author: 6umi1029
 
-source ../lib/terminal.sh
+# Resolve this script's location so library paths work whether this file is
+# sourced from snmp-strike.sh or executed directly.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+source "$SCRIPT_DIR/../lib/terminal.sh"
 
 brute_force_community() {
     local target=$1
@@ -32,7 +36,8 @@ brute_force_community() {
     echo "--------------------------------------------"
     
     # Create output file
-    valid_file="valid_communities_$(date +%s).txt"
+    mkdir -p "$PROJECT_DIR/outputs"
+    valid_file="$PROJECT_DIR/outputs/valid_communities_$(date +%s).txt"
     > "$valid_file"
     
     while IFS= read -r community || [ -n "$community" ]; do
@@ -46,15 +51,17 @@ brute_force_community() {
         fi
         
         # Test SNMPv2c
-        if snmpwalk -v2c -c "$community" "$target" .1.3.6.1.2.1.1.1.0 >/dev/null 2>&1; then
+        if timeout 2 snmpwalk -v2c -c "$community" "$target" .1.3.6.1.2.1.1.1.0 >/dev/null 2>&1; then
             found=1
             printf "\n  ${GREEN}VALID${NC}: %s (SNMPv2c)\n" "$community"
             echo "$community" >> "$valid_file"
+            command -v save_community >/dev/null 2>&1 && save_community "$community"
         # Test SNMPv1
-        elif snmpwalk -v1 -c "$community" "$target" .1.3.6.1.2.1.1.1.0 >/dev/null 2>&1; then
+        elif timeout 2 snmpwalk -v1 -c "$community" "$target" .1.3.6.1.2.1.1.1.0 >/dev/null 2>&1; then
             found=1
             printf "\n  ${GREEN}VALID${NC}: %s (SNMPv1)\n" "$community"
             echo "$community" >> "$valid_file"
+            command -v save_community >/dev/null 2>&1 && save_community "$community"
         fi
         
     done < "$wordlist"
@@ -80,17 +87,18 @@ parallel_bruteforce() {
     info_msg "Threads: $threads | Target: $target"
     
     # Create output file
-    valid_file="valid_communities_$(date +%s).txt"
+    mkdir -p "$PROJECT_DIR/outputs"
+    valid_file="$PROJECT_DIR/outputs/valid_communities_$(date +%s).txt"
     > "$valid_file"
     
     # Run parallel brute-force
-    xargs -P "$threads" -I {} sh -c "
-        community={}
-        if snmpwalk -v2c -c \"\$community\" \"$target\" .1.3.6.1.2.1.1.1.0 >/dev/null 2>&1; then
-            echo \"\$community (SNMPv2c)\" >> \"$valid_file\"
-        elif snmpwalk -v1 -c \"\$community\" \"$target\" .1.3.6.1.2.1.1.1.0 >/dev/null 2>&1; then
-            echo \"\$community (SNMPv1)\" >> \"$valid_file\"
-        fi" < "$wordlist"
+    xargs -P "$threads" -I {} sh -c '
+        community="{}"
+        if timeout 2 snmpwalk -v2c -c "$community" "'"$target"'" .1.3.6.1.2.1.1.1.0 >/dev/null 2>&1; then
+            echo "$community (SNMPv2c)" >> "'"$valid_file"'"
+        elif timeout 2 snmpwalk -v1 -c "$community" "'"$target"'" .1.3.6.1.2.1.1.1.0 >/dev/null 2>&1; then
+            echo "$community (SNMPv1)" >> "'"$valid_file"'"
+        fi' < "$wordlist"
     
     # Check results
     if [ -s "$valid_file" ]; then

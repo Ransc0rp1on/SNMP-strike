@@ -1,0 +1,6 @@
+# Runtime output / generated artifacts
+outputs/
+valid_communities_*.txt
+*.pcap
+traffic.dat
+plot.gp

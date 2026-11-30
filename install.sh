@@ -8,8 +8,8 @@ CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
 # --- Variables ---
-REQUIRED_DEPS_DEB=("snmp" "snmpd" "snmp-mibs-downloader" "nmap" "tcpdump" "gnuplot" "parallel" "iputils-ping" "coreutils")
-REQUIRED_DEPS_ARCH=("net-snmp" "nmap" "tcpdump" "gnuplot" "parallel" "iputils" "coreutils") # Note: iputils and coreutils are usually pre-installed
+REQUIRED_DEPS_DEB=("snmp" "snmpd" "snmp-mibs-downloader" "nmap" "tcpdump" "gnuplot" "iputils-ping" "coreutils")
+REQUIRED_DEPS_ARCH=("net-snmp" "nmap" "tcpdump" "gnuplot" "iputils" "coreutils") # Note: iputils and coreutils are usually pre-installed
 REQUIRED_PYTHON_DEPS=("pysnmp")
 WORDLIST_PATH="./wordlists/common_communities.txt"
 
