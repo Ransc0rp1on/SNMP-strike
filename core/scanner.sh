@@ -1,6 +1,6 @@
 #!/bin/bash
 # core/scanner.sh
-# Author: ransc0rp1on
+# Author: Ransc0rp1on
 
 # Resolve this script's location so library paths work whether this file is
 # sourced from snmp-strike.sh or executed directly.

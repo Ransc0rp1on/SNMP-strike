@@ -2,7 +2,7 @@
 
 # core/attack_engine.sh
 
-# Authors: ransc0rp1on & 6umi1029
+# Authors: Ransc0rp1on & V3CTARUS
 
 # Check if running on Arch Linux
 if [ -f "/etc/arch-release" ]; then

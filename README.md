@@ -14,6 +14,11 @@
 
 SNMP-strike is a comprehensive security assessment toolkit designed for testing SNMP (Simple Network Management Protocol) implementations. It provides various tools for scanning, enumeration, and testing the security of SNMP-enabled devices.
 
+## Credits
+
+- **Ransc0rp1on** — [https://github.com/Ransc0rp1on](https://github.com/Ransc0rp1on)
+- **V3CTARUS** — [https://github.com/V3CTARUS](https://github.com/V3CTARUS)
+
 ## Features
 
 - **Community String Scanner**: Scan for default and common SNMP community strings  
@@ -37,7 +42,7 @@ SNMP-strike is a comprehensive security assessment toolkit designed for testing 
 Clone the repository:
 
 ```bash
-git clone https://github.com/ransc0rp1on/SNMP-strike.git
+git clone https://github.com/Ransc0rp1on/SNMP-strike.git
 cd SNMP-strike
 ````
 
@@ -177,5 +182,19 @@ Enable debug mode for detailed output:
 ```bash
 DEBUG=true ./snmp-strike.sh
 ```
+
+## Changelog
+
+### v1.1
+
+- Fixed library sourcing paths across all modules (relative `../lib` paths were resolved against the working directory instead of the script location)
+- Removed the hard dependency on GNU `parallel` (the tool uses `xargs` for concurrency)
+- Fixed scanner false positives (community detection was checking the wrong exit code)
+- Enumeration now uses numeric OIDs so it works even without MIB definition files
+- Rewrote the DoS attack engine (persistent worker processes, clean process-group shutdown, correct capture paths)
+- Fixed the write-access test to use the reliably-writable `snmpEnableAuthenTraps.0`
+- Fixed pcap duration/byte math and top-talker parsing in the monitor
+- Fixed the SNMPv3 support probe
+- Added `.gitignore` for generated output
 
 

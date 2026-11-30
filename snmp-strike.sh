@@ -1,6 +1,6 @@
 #!/bin/bash
 # snmp-strike.sh
-# Authors: ransc0rp1on & 6umi1029
+# Authors: Ransc0rp1on & V3CTARUS
 # Version: 1.1
 # Last Updated: 2025-09-21
 

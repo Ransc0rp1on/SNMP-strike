@@ -1,6 +1,6 @@
 #!/bin/bash
 # lib/terminal.sh
-# Authors: ransc0rp1on & 6umi1029
+# Authors: Ransc0rp1on & V3CTARUS
 # Version: 1.1
 
 # --- Color Codes ---
@@ -29,8 +29,9 @@ display_banner()  {
                              (_____)   
 EOF
   echo -e "\033[0m"
-  echo -e "SNMP Security Assessment Toolkit v1.0"
-  echo -e "Created by: \033[1;32mransc0rp1on\033[0m & \033[1;32m6umi1029\033[0m"
+  echo -e "SNMP Security Assessment Toolkit v1.1"
+  echo -e "Created by: \033[1;32mRansc0rp1on\033[0m & \033[1;32mV3CTARUS\033[0m"
+  echo -e "  \033[0;36mhttps://github.com/Ransc0rp1on\033[0m  \033[0;36mhttps://github.com/V3CTARUS\033[0m"
   echo "----------------------------------------------------------"
 }
 

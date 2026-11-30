@@ -1,6 +1,6 @@
 #!/bin/bash
 # core/bruteforcer.sh
-# Author: 6umi1029
+# Author: V3CTARUS
 
 # Resolve this script's location so library paths work whether this file is
 # sourced from snmp-strike.sh or executed directly.

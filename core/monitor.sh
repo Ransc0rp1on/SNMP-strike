@@ -1,6 +1,6 @@
 #!/bin/bash
 # core/monitor.sh
-# Authors: ransc0rp1on & 6umi1029
+# Authors: Ransc0rp1on & V3CTARUS
 
 # Resolve this script's location so library paths work whether this file is
 # sourced from snmp-strike.sh or executed directly.
