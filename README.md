@@ -1,18 +1,19 @@
+# SNMP-strike — SNMP Security Assessment Toolkit
 
-# SNMP-strike - SNMP Security Assessment Toolkit
+**v2.0.0**
+
 ```
-  
-  _____ _   _ __  __ _____   _____ _______ _____  _____ _  ________ 
- / ____| \ | |  \/  |  __ \ / ____|__   __|  __ \|_   _| |/ /  ____|
-| (___ |  \| | \  / | |__) | (___    | |  | |__) | | | | ' /| |__   
- \___ \| . ` | |\/| |  ___/ \___ \   | |  |  _  /  | | |  < |  __|  
- ____) | |\  | |  | | |     ____) |  | |  | | \ \ _| |_| . \| |____ 
-|_____/|_| \_|_|  |_|_|    |_____/   |_|  |_|  \_\_____|_|\_\______|
-                     ______                                         
-                    |______|                                        
+  ███████╗███╗   ██╗███╗   ███╗██████╗       ███████╗████████╗██████╗ ██╗██╗  ██╗███████╗
+  ██╔════╝████╗  ██║████╗ ████║██╔══██╗      ██╔════╝╚══██╔══╝██╔══██╗██║██║ ██╔╝██╔════╝
+  ███████╗██╔██╗ ██║██╔████╔██║██████╔╝█████╗███████╗   ██║   ██████╔╝██║█████╔╝ █████╗
+  ╚════██║██║╚██╗██║██║╚██╔╝██║██╔═══╝ ╚════╝╚════██║   ██║   ██╔══██╗██║██╔═██╗ ██╔══╝
+  ███████║██║ ╚████║██║ ╚═╝ ██║██║           ███████║   ██║   ██║  ██║██║██║  ██╗███████╗
+  ╚══════╝╚═╝  ╚═══╝╚═╝     ╚═╝╚═╝           ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═╝╚═╝  ╚═╝╚══════╝
 ```
 
-SNMP-strike is a comprehensive security assessment toolkit designed for testing SNMP (Simple Network Management Protocol) implementations. It provides various tools for scanning, enumeration, and testing the security of SNMP-enabled devices.
+SNMP-strike is a comprehensive security assessment toolkit for testing SNMP (Simple Network Management Protocol) implementations. It provides scanning, community-string testing, enumeration, misconfiguration checks, live traffic monitoring, and authorized stress testing for SNMP-enabled devices.
+
+> ⚠️ **Authorized testing only.** Only run this tool against systems you own or have explicit written permission to assess. The stress-test module can disrupt devices and services.
 
 ## Credits
 
@@ -21,180 +22,156 @@ SNMP-strike is a comprehensive security assessment toolkit designed for testing 
 
 ## Features
 
-- **Community String Scanner**: Scan for default and common SNMP community strings  
-- **DoS Attack Engine**: Perform denial-of-service attacks against vulnerable SNMP implementations  
-- **Traffic Visualization**: Real-time packet capture and visualization during attacks  
-- **Cross-Platform Support**: Works on both Debian/Ubuntu and Arch-based systems  
-- **User-Friendly Interface**: Interactive menu-driven interface for easy operation  
+- **Community String Scanner** — checks the bundled common list for default/exposed strings
+- **Brute-force Engine** — sequential or safe parallel mode (1–50 workers), progress display, custom wordlist support
+- **Large Wordlist Suite** — 2,563-entry merged list plus focused lists (common, extended, vendor, generated)
+- **Interactive Wordlist Picker** — auto-discovers all `wordlists/*.txt` with live entry counts
+- **SNMP Enumeration** — numeric OIDs (works without MIB files), saves full report and key summary
+- **Vulnerability Checks** — common/default strings, SNMPv1 risk, reversible write-access test, CVE indicators
+- **Traffic Monitoring** — live SNMP traffic stats, PCAP analysis, optional gnuplot graph
+- **Hacker-style Terminal UI** — neon banner, boot animation, spinners, boxed menus, progress bars, status bar
+- **Safety Hardening** — input validation, secure output permissions, no unsafe shell interpolation, tracked process cleanup
+- **Cross-Platform** — Debian/Ubuntu and Arch-based Linux
 
 ## Installation
 
 ### Prerequisites
 
-- Python 3.x  
-- Net-SNMP tools  
-- tcpdump  
-- nmap  
-- gnuplot (optional, for traffic graphs)  
+- Net-SNMP tools (`snmpwalk`, `snmpget`, `snmpset`, `snmpbulkwalk`)
+- `nmap`, `tcpdump`, `iproute2`, `iputils`, `coreutils`, `findutils`
+- Optional: `gnuplot` (traffic graphs), `xterm`/terminal emulator (separate visualization window)
 
 ### Automated Installation
-
-Clone the repository:
 
 ```bash
 git clone https://github.com/Ransc0rp1on/SNMP-strike.git
 cd SNMP-strike
-````
-
-Run the installation script:
-
-```bash
 chmod +x install.sh
 sudo ./install.sh
 ```
 
-The installation script will:
-
-* Detect your operating system (Debian/Ubuntu or Arch-based)
-* Install all required dependencies
-* Set up the necessary directory structure
-* Configure SNMP MIBs properly
+The installer detects Debian/Ubuntu or Arch, installs required dependencies, installs optional
+packages without failing the install, configures MIB paths, rebuilds wordlists, and sets safe
+permissions on `outputs/`.
 
 ### Manual Installation
 
-**For Debian/Ubuntu systems:**
+**Debian/Ubuntu:**
 
 ```bash
 sudo apt update
-sudo apt install snmp snmpd snmp-mibs-downloader nmap tcpdump gnuplot iputils-ping coreutils
-pip3 install pysnmp
+sudo apt install snmp nmap tcpdump gnuplot iputils-ping coreutils iproute2 findutils
 ```
 
-**For Arch-based systems:**
+**Arch-based:**
 
 ```bash
 sudo pacman -Syu
-sudo pacman -S net-snmp nmap tcpdump gnuplot iputils coreutils
-pip3 install pysnmp
+sudo pacman -S net-snmp nmap tcpdump gnuplot iputils coreutils iproute2 findutils
 ```
 
+> Python/pip and `pysnmp` are **not** required and are no longer installed.
+
 ## Usage
-
-### Basic Usage
-
-Start the tool:
 
 ```bash
 sudo ./snmp-strike.sh
 ```
 
-Follow the interactive menu to:
+The interactive menu provides:
 
-* Scan for SNMP devices
-* Test community strings
-* Launch DoS attacks
-* View attack statistics
+1. **Target Configuration** — validate target IP and check reachability/SNMP port
+2. **Community String Scanner** — test common/default community strings
+3. **Brute-force Community String** — choose from bundled/custom wordlists and worker count
+4. **SNMP Enumeration** — dump system, interface, ARP, process, software, and storage OIDs
+5. **DoS Stress Test** — authorized, bounded stress test with explicit confirmation
+6. **Vulnerability Checks** — common strings, SNMPv1, write access, CVE indicators
+7. **Real-time Monitoring** — live UDP/161 capture or PCAP analysis
+8. **Exit**
 
-### Command Line Options
-
-For advanced users, you can run specific modules directly:
+### Command-line options
 
 ```bash
-# Scan for community strings
-./core/scanner.sh <target_ip>
-
-# Run DoS attack
-./core/attack_engine.sh <target_ip> <community_string>
+./snmp-strike.sh --version     # show version
+./snmp-strike.sh --help        # usage and environment variables
+./snmp-strike.sh --no-anim     # disable boot animation/effects
+./snmp-strike.sh --no-color    # disable ANSI colors
 ```
 
-### Examples
+Environment variables:
 
-**Scanning a target for default community strings:**
+| Variable | Default | Description |
+|---|---|---|
+| `DEBUG=true` | `false` | Enable debug messages |
+| `SNMP_STRIKE_NO_ANIM=1` | `0` | Disable animations |
+| `SNMP_STRIKE_NO_COLOR=1` | `0` | Disable colors |
+| `SNMP_TIMEOUT=2` | `2` | Per-attempt SNMP timeout in seconds (1–30) |
 
-1. Select option 1 from the main menu
-2. Enter target IP: `192.168.1.100`
+### Wordlists
 
-**Launching a DoS attack:**
+| File | Entries | Use case |
+|---|---:|---|
+| `wordlists/common_communities.txt` | 68 | Fast default check |
+| `wordlists/extended_communities.txt` | 311 | Broad role/org/service names |
+| `wordlists/vendor_communities.txt` | 260 | Device/vendor defaults |
+| `wordlists/generated_communities.txt` | 2,119 | Pattern variants (base + suffix) |
+| `wordlists/mega_communities.txt` | 2,563 | Full merged list (large) |
 
-1. Select option 2 from the main menu
-2. Enter target IP: `192.168.1.100`
-3. Enter community string: `public`
-4. Configure attack parameters as prompted
+All `wordlists/*.txt` files appear automatically in the brute-force wordlist selector.
+See [`wordlists/README.md`](wordlists/README.md) for details and rebuild instructions.
 
-**Using debug mode:**
+Example direct CLI usage:
 
 ```bash
+# Scan with the fast list (1 worker)
+./core/bruteforcer.sh 192.168.1.10 wordlists/common_communities.txt 1
+
+# Parallel brute-force with the large merged list
+SNMP_TIMEOUT=1 ./core/bruteforcer.sh 192.168.1.10 wordlists/mega_communities.txt 20
+```
+
+> Larger lists can take a long time. Estimate roughly `entries × timeout / workers` seconds
+> (worst case) before running a 2,000+ entry list.
+
+### Module examples
+
+```bash
+# Run a stress test on an authorized target
+sudo ./snmp-strike.sh   # option 5, explicit authorization prompts apply
+
+# Enable debug mode
 DEBUG=true ./snmp-strike.sh
 ```
 
-## Modules
+## Reports and output
 
-### Scanner Module
+- Runtime outputs are stored in `outputs/` (mode `700`, files mode `600`)
+- Enumeration report: `outputs/enum_<target>_<timestamp>_<pid>.txt`
+- Key summary: `outputs/summary_<target>_<timestamp>_<pid>.txt`
+- Valid communities: `outputs/valid_communities_<timestamp>_<pid>.txt`
+- Capture files: `outputs/capture_<timestamp>_<pid>.pcap`
+- `outputs/` and generated results are gitignored
 
-* Detects SNMP-enabled devices
-* Tests for default community strings
-* Identifies vulnerable configurations
+## Security
 
-### Attack Engine
+The v2.0.0 release includes a security self-audit. See [`docs/SECURITY-AUDIT.md`](docs/SECURITY-AUDIT.md)
+for full findings and remediation (command-injection fixes, process cleanup, input validation,
+file permissions, temp-file handling, and installer hygiene).
 
-* Launches SNMP flood attacks
-* Supports amplification attacks
-* Real-time traffic visualization
-* Adjustable thread count and duration
+Run the regression smoke tests:
 
-### Network Utilities
-
-* Host discovery
-* Port scanning
-* Traffic analysis
-
-## Configuration
-
-The tool uses several configuration files:
-
-* `wordlists/common_communities.txt` - Default community strings to test
-* `lib/terminal.sh` - Terminal color and formatting settings
-* `lib/network.sh` - Network utility functions
+```bash
+bash tests/smoke_test.sh
+```
 
 ## Troubleshooting
 
-### Common Issues
-
-* **Permission denied errors:**
-  Run the tool with sudo: `sudo ./snmp-strike.sh`
-
-* **SNMP tools not found:**
-  Run the installation script again: `sudo ./install.sh`
-
-* **No traffic visualization:**
-  Install a terminal emulator:
-
-  * Debian/Ubuntu: `sudo apt install xterm`
-  * Arch: `sudo pacman -S xterm`
-
-* **Interface not found:**
-  Specify the correct interface or use `any` to capture on all interfaces
-
-### Debug Mode
-
-Enable debug mode for detailed output:
-
-```bash
-DEBUG=true ./snmp-strike.sh
-```
+- **Permission denied / raw socket errors:** run with `sudo`; packet capture and UDP scanning need privileges.
+- **SNMP tools not found:** rerun `sudo ./install.sh` or install Net-SNMP manually.
+- **No traffic visualization window:** install a graphical terminal (`xterm`, `konsole`, etc.) or rely on the in-terminal capture view.
+- **Interface not found:** specify a valid interface from `ip link` (e.g. `eth0`, `wlan0`, `any` for capture).
+- **Slow brute-force:** use more workers (2–50), lower `SNMP_TIMEOUT`, or start with a focused wordlist.
 
 ## Changelog
 
-### v1.1
-
-- Fixed library sourcing paths across all modules (relative `../lib` paths were resolved against the working directory instead of the script location)
-- Removed the hard dependency on GNU `parallel` (the tool uses `xargs` for concurrency)
-- Fixed scanner false positives (community detection was checking the wrong exit code)
-- Enumeration now uses numeric OIDs so it works even without MIB definition files
-- Rewrote the DoS attack engine (persistent worker processes, clean process-group shutdown, correct capture paths)
-- Fixed the write-access test to use the reliably-writable `snmpEnableAuthenTraps.0`
-- Fixed pcap duration/byte math and top-talker parsing in the monitor
-- Fixed the SNMPv3 support probe
-- Added `.gitignore` for generated output
-
-
+See [`CHANGELOG.md`](CHANGELOG.md).

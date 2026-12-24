@@ -4,3 +4,5 @@ valid_communities_*.txt
 *.pcap
 traffic.dat
 plot.gp
+__pycache__/
+*.pyc
